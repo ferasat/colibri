@@ -4586,7 +4586,8 @@ def main():
     pset.add_argument("--model-dir",default=None,metavar="DIR",
                       help="use a model already on disk instead of downloading one")
     pset.add_argument("--dir",default=None,metavar="DIR",
-                      help="folder for downloaded models (default ~/colibri-models)")
+                      help="folder for downloaded models (default: COLI_MODELS_DIR, else a models/ "
+                           "folder beside this tree, else ~/colibri-models)")
     pset.add_argument("--backend",choices=("auto","cpu","vulkan","cuda"),default=None,
                       help="engine build: auto (default) picks CUDA when the toolkit builds for the "
                       "card, then Vulkan, then the CPU, and a build that fails falls back to the next")

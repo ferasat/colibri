@@ -122,9 +122,9 @@ def spath(name):
 
 
 def roots():
-    """Where models are: --models-dir, else the folder `coli setup` used (~/colibri-models by
-    default), and the folder of the model the gateway serves when it is elsewhere. Downloads
-    go to the first."""
+    """Where models are: --models-dir, else the folder `coli setup` used (a models/ folder
+    beside the source tree, or ~/colibri-models), and the folder of the model the gateway
+    serves when it is elsewhere. Downloads go to the first."""
     if CFG.dirs:
         out = list(CFG.dirs)
     else:

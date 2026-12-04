@@ -88,7 +88,7 @@ Flags may also be given **after** the subcommand. Most flags map onto an engine 
 | `--yes`, `-y` | off | Non-interactive: the recommendation and every default. |
 | `--model ID` | the recommendation | Catalog model to install (`--list` shows the ids). |
 | `--model-dir DIR` | none | Use a model already on disk instead of downloading one. |
-| `--dir DIR` | `~/colibri-models` | Folder for downloaded models. |
+| `--dir DIR` | `COLI_MODELS_DIR`, else a `models/` folder beside the source tree, else `~/colibri-models` | Folder for downloaded models. A `models/` folder next to the `c` folder keeps a checkout's downloads inside the project, off the system drive. |
 | `--backend` | `auto` | `auto`, `cpu`, `vulkan` or `cuda`: the engine build. `auto` takes CUDA, then Vulkan, then the CPU. |
 | `--no-gpu` | off | Same as `--backend cpu`. |
 | `--host`, `--port` | `127.0.0.1`, `8000` | Where the configured server listens. |
@@ -103,7 +103,9 @@ Flags may also be given **after** the subcommand. Most flags map onto an engine 
 
 The run configuration, state and logs live in `COLI_SETUP_HOME` (default
 `~/.local/share/colibri`, `~/Library/Application Support/colibri`,
-`%LOCALAPPDATA%\colibri`). `COLI_SETUP_CATALOG` names a JSON list of extra
+`%LOCALAPPDATA%\colibri`). `COLI_MODELS_DIR` names the folder models are
+downloaded into (it wins over the `models/` folder beside the source tree and
+over `~/colibri-models`). `COLI_SETUP_CATALOG` names a JSON list of extra
 catalog entries (a mirror or a private repository); `HF_ENDPOINT` and
 `HF_TOKEN` are honoured by the downloads.
 

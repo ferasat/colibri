@@ -107,8 +107,26 @@ def log_path(name):
     return os.path.join(setup_home(), "logs", f"{name}.log")
 
 
-def default_models_root():
+def home_models_root():
+    """~/colibri-models: the last resort when nothing named a folder."""
     return os.path.join(os.path.expanduser("~"), "colibri-models")
+
+
+def default_models_root():
+    """Where downloaded models go: COLI_MODELS_DIR, else a `models` folder beside
+    this source tree, else ~/colibri-models.
+
+    The `models` folder keeps a checkout's models inside the project (a second
+    drive, typically) instead of the home folder on the system drive; it only
+    applies when the folder exists, so nothing changes for an install that does
+    not have one."""
+    explicit = os.environ.get("COLI_MODELS_DIR")
+    if explicit:
+        return os.path.abspath(os.path.expanduser(explicit))
+    beside = os.path.join(os.path.dirname(HERE), "models")
+    if os.path.isdir(beside):
+        return beside
+    return home_models_root()
 
 
 def _write_json(path, data):
@@ -1845,14 +1863,20 @@ def choose_model(ui, rows, wanted=None, show_all=False):
 
 
 def models_root_for(entry, explicit=None):
-    """Where the model goes: --dir, else ~/colibri-models; on Windows a fixed
-    drive with room when the home drive has none."""
+    """Where the model goes: --dir, else COLI_MODELS_DIR or a `models` folder beside
+    the source tree, else ~/colibri-models; on Windows the home default moves to a
+    fixed drive with room when the home drive has none.
+
+    A folder the user named (--dir, COLI_MODELS_DIR, models/) is kept even when it
+    looks tight: moving the model to another drive on its own would put it where
+    nobody asked for it, and the download says what is missing instead."""
     if explicit:
         return os.path.abspath(os.path.expanduser(explicit))
     root = default_models_root()
     need = entry.disk_gb * GB * 1.02 + 2 * GB if entry else 0
     free = setup_hw.disk_free(root)
-    if sys.platform == "win32" and entry and free is not None and free < need:
+    if sys.platform == "win32" and entry and root == home_models_root() \
+            and free is not None and free < need:
         for drive in setup_hw.windows_fixed_drives():
             candidate = os.path.join(drive, "colibri-models")
             if (setup_hw.disk_free(drive) or 0) >= need:

@@ -115,6 +115,8 @@ c/bench/
 *.safetensors
 stats*.txt
 *.log
+# `coli setup` downloads into models/ when it exists beside c/ (COLI_MODELS_DIR)
+/models/
 
 # script di ricerca stadio-0 (esperimenti locali, non parte del motore)
 /engine.py

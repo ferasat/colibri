@@ -2638,6 +2638,63 @@ class ConfiguredCuda(Releases):
         self.assertEqual(setup_flow.load_config()["backend"], "vulkan")
 
 
+class WhereModelsGo(unittest.TestCase):
+    """default_models_root(): COLI_MODELS_DIR, else a models/ folder beside the source
+    tree, else ~/colibri-models. The folder beside the tree keeps a checkout's
+    downloads inside the project instead of the home folder on the system drive."""
+
+    def test_the_env_var_wins(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"COLI_MODELS_DIR": tmp}):
+            self.assertEqual(setup_flow.default_models_root(), os.path.abspath(tmp))
+
+    def test_a_models_folder_beside_the_tree_wins_over_the_home(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"COLI_MODELS_DIR": ""}), \
+                mock.patch.object(setup_flow, "HERE", os.path.join(tmp, "c")):
+            beside = os.path.join(tmp, "models")
+            os.makedirs(beside)
+            self.assertEqual(setup_flow.default_models_root(), beside)
+
+    def test_without_one_it_is_the_home(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"COLI_MODELS_DIR": ""}), \
+                mock.patch.object(setup_flow, "HERE", os.path.join(tmp, "c")):
+            self.assertEqual(setup_flow.default_models_root(),
+                             os.path.join(os.path.expanduser("~"), "colibri-models"))
+
+    def test_the_dir_flag_beats_both(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"COLI_MODELS_DIR": os.path.join(tmp, "env")}):
+            self.assertEqual(setup_flow.models_root_for(None, os.path.join(tmp, "flag")),
+                             os.path.join(tmp, "flag"))
+
+    def test_a_named_folder_is_not_moved_to_another_drive(self):
+        """Windows moves the ~/colibri-models default to a drive with room, but never a
+        folder the user named: that would download the model where nobody asked."""
+        entry = setup_catalog.by_id("inkling2-mini-iq2")
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"COLI_MODELS_DIR": tmp}), \
+                mock.patch.object(setup_flow.sys, "platform", "win32"), \
+                mock.patch.object(setup_flow.setup_hw, "disk_free", return_value=0), \
+                mock.patch.object(setup_flow.setup_hw, "windows_fixed_drives",
+                                  return_value=["D:\\"]) as drives:
+            self.assertEqual(setup_flow.models_root_for(entry), os.path.abspath(tmp))
+        drives.assert_not_called()
+
+    def test_the_home_default_moves_to_a_drive_with_room(self):
+        entry = setup_catalog.by_id("inkling2-mini-iq2")
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"COLI_MODELS_DIR": ""}), \
+                mock.patch.object(setup_flow, "HERE", os.path.join(tmp, "c")), \
+                mock.patch.object(setup_flow.sys, "platform", "win32"), \
+                mock.patch.object(setup_flow.setup_hw, "disk_free",
+                                  side_effect=lambda path: 100 * 10**9 if path == "D:\\" else 0), \
+                mock.patch.object(setup_flow.setup_hw, "windows_fixed_drives", return_value=["D:\\"]):
+            self.assertEqual(setup_flow.models_root_for(entry),
+                             os.path.join("D:\\", "colibri-models"))
+
+
 class CommandLine(HomeTestCase):
     def coli(self, *args):
         return subprocess.run([sys.executable, str(C_DIR / "coli"), *args], capture_output=True,
